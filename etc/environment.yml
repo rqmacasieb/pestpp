@@ -22,6 +22,7 @@ dependencies:
   - nbclient
   - nbformat
   - shapely
+  # conda-forge release only: flopy's develop branch needs python>=3.12, above the pin here
   - flopy
   - mfpymake
   - nose
@@ -30,5 +31,4 @@ dependencies:
   - scikit-learn
   - pip:
     - git+https://github.com/pypest/pyemu.git@develop
-    - git+https://github.com/modflowpy/flopy.git
     - laGpy
