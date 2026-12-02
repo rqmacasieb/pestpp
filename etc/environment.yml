@@ -6,7 +6,9 @@ dependencies:
   # required
   - python<=3.11
   - numpy>=1.15.0
-  - pandas
+  # pandas 3 breaks the benchmark scripts (removed delim_whitespace, copy-on-write,
+  # strict setitem dtypes); pyemu@develop capped this until 2026-11-04
+  - pandas<3
   - scipy
   # optional
   - matplotlib>=1.4.0
