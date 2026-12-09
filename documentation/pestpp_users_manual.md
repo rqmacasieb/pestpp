@@ -5712,50 +5712,69 @@ The following table summarizes the contents of files that are recorded by PESTPP
 <td>Performance record. This file records the times commenced and completed various processing tasks.</td>
 </tr>
 <tr class="even">
-<td><em>case.par</em></td>
-<td>Decision variable values at the best-so-far solution.</td>
+<td><em>case.base.par</em></td>
+<td>Decision variable values of the current accepted solution (the &ldquo;base&rdquo; realization). Overwritten each iteration (ensemble mode).</td>
 </tr>
 <tr class="odd">
-<td><em>case.&lt;N&gt;.par</em></td>
-<td>Decision variable values at iteration N.</td>
+<td><em>case.&lt;N&gt;.base.par</em></td>
+<td>Decision variable values of the accepted solution at iteration N.</td>
 </tr>
 <tr class="even">
-<td><em>case.rei</em></td>
-<td>Residuals file for accepted/base points.</td>
+<td><em>case.base.rei</em></td>
+<td>Residuals file for the current accepted solution. Overwritten each iteration (ensemble mode).</td>
 </tr>
 <tr class="odd">
-<td><em>case.&lt;N&gt;.rei</em></td>
-<td>Residuals file for iteration N diagnostics.</td>
+<td><em>case.&lt;N&gt;.base.rei</em></td>
+<td>Residuals file for the accepted solution at iteration N.</td>
 </tr>
 <tr class="even">
+<td><em>case.phi_viol.summary.csv</em></td>
+<td>Objective function value and total constraint violation of the accepted solution at each iteration.</td>
+</tr>
+<tr class="odd">
 <td><em>case.&lt;N&gt;.jcb</em></td>
-<td>Iteration Jacobians (finite difference mode only).</td>
-</tr>
-<tr class="odd">
-<td><em>case.dv_candidates.csv</em></td>
-<td>Candidate decision variable batches from line search.</td>
+<td>Jacobian matrix at iteration N; N = 0 is the initial Jacobian (finite difference mode only).</td>
 </tr>
 <tr class="even">
-<td><em>case.oe_candidates.csv</em></td>
-<td>Candidate observation batches from line search.</td>
+<td><em>case.&lt;N&gt;.dv_candidates.csv</em></td>
+<td>Candidate decision variable values evaluated during the line search (or trust region step) at iteration N.</td>
 </tr>
 <tr class="odd">
+<td><em>case.&lt;N&gt;.oe_candidates.csv</em></td>
+<td>Model outputs (and prior information values) of the candidates in <em>case.&lt;N&gt;.dv_candidates.csv</em>.</td>
+</tr>
+<tr class="even">
 <td><em>case.&lt;N&gt;.par.csv</em><br>
 <em>case.&lt;N&gt;.par.jcb</em></td>
-<td>Decision variable ensembles per iteration (ensemble mode). Depending on the value of <em>SAVE_BINARY</em>, the file may be stored in csv format or binary format.</td>
-</tr>
-<tr class="even">
-<td><em>case.&lt;N&gt;.obs.csv</em><br>
-<em>case.&lt;N&gt;.obs.jcb</em></td>
-<td>Observation ensembles per iteration (ensemble mode). Depending on the value of <em>SAVE_BINARY</em>, the file may be stored in csv format or binary format.</td>
+<td>Decision variable ensemble at iteration N; N = 0 is the initial ensemble (ensemble mode). Depending on the value of <em>SAVE_BINARY</em>, the file may be stored in csv format or binary format.</td>
 </tr>
 <tr class="odd">
-<td><em>case.&lt;N&gt;.pcs.csv</em></td>
-<td>Parameter change summaries (ensemble mode).</td>
+<td><em>case.&lt;N&gt;.obs.csv</em><br>
+<em>case.&lt;N&gt;.obs.jcb</em></td>
+<td>Observation ensemble at iteration N; N = 0 is the initial ensemble (ensemble mode). Depending on the value of <em>SAVE_BINARY</em>, the file may be stored in csv format or binary format.</td>
 </tr>
 <tr class="even">
-<td><em>case.chance.*</em></td>
-<td>Chance-related outputs if chance constraints are active (e.g., chance-shifted summaries analogous to MOU).</td>
+<td><em>case.&lt;N&gt;.pcs.csv</em></td>
+<td>Decision variable change summary for iteration N (ensemble mode).</td>
+</tr>
+<tr class="odd">
+<td><em>case.&lt;N&gt;.CMA.cov</em><br>
+<em>case.&lt;N&gt;.CMA.jcb</em></td>
+<td>Adaptive covariance matrix at iteration N. Only recorded if <em>sqp_save_cov_every</em> is greater than zero. Depending on the value of <em>SAVE_BINARY</em>, the file may be stored in ASCII format or binary format.</td>
+</tr>
+<tr class="even">
+<td><em>case.mean.par.csv</em><br>
+<em>case.mean.obs.csv</em></td>
+<td>Mean decision variable values of the initial ensemble and the corresponding model outputs. Only recorded if NOPTMAX is set to -2.</td>
+</tr>
+<tr class="odd">
+<td><em>case.0.par_stack.csv</em><br>
+<em>case.&lt;N&gt;.obs_stack.csv</em></td>
+<td>Parameter stack and observation stacks used for stack-based chance constraints (see section 8.1.5). Only recorded if chance constraints are active and are not FOSM-based. Depending on the values of <em>SAVE_BINARY</em> and <em>SAVE_DENSE</em>, these files may instead have a <em>.jcb</em> or <em>.bin</em> extension.</td>
+</tr>
+<tr class="even">
+<td><em>feas_ies_&lt;N&gt;_case.*</em></td>
+<td>Files recorded by the PESTPP-IES-based feasibility search started at iteration N. Only recorded if <em>sqp_use_ies_infeas</em> is true or the solution has been infeasible for more than <em>sqp_max_consec_infeas_ies</em> consecutive iterations. These files follow the PESTPP-IES naming conventions (see section 9).</td>
 </tr>
 <tr class="odd">
 <td><em>case.rnf</em></td>
@@ -5778,9 +5797,9 @@ Like all the tools in the PEST++ suite, PESTPP-MOU uses a control file, template
 
 ### <a id='s17-3-3' />14.3.3 PEST++ Control Variables
 
-Table 17.XXX lists PEST++ control variables that are specific to only PESTPP-SQP. The objective function is identified using the same control variable used for PESTPP-OPT. Likewise, constraints are identified the same way as in PESTPP-OPT/MOU (via group names and inequality sense). If a variable is not supplied, a default value is employed. The value of the default is presented along with the name of each variable in the table below.
+Table 14.2 lists PEST++ control variables that are specific to only PESTPP-SQP. The objective function is identified using the same control variable used for PESTPP-OPT. Likewise, constraints are identified the same way as in PESTPP-OPT/MOU (via group names and inequality sense). If a variable is not supplied, a default value is employed. The value of the default is presented along with the name of each variable in the table below.
 
-Variables discussed in section 5.3.5 that control parallel run management are not listed in table 13.2.
+Variables discussed in section 5.3.5 that control parallel run management are not listed in table 14.2. Variables prefixed with *sqp_debug_* are intended for development and testing only and are also not listed.
 
 | Variable                        | Type | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 |-------------------------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -5791,7 +5810,7 @@ Variables discussed in section 5.3.5 that control parallel run management are no
 | *sqp_num_refined_search_pts(1)*       | integer  | Number of intermediate (adaptively refined) candidate points added around the best line-search scale factor. |
 | *sqp_filter_tol(0.001)*               | real     | Tolerance for objective/violation dominance in the filter acceptance criterion. |
 | *sqp_working_set_tol(0.10)*           | real     | Relative tolerance used to classify an inequality constraint as active (in the working set). |
-| *sqp_viol_pad(1e-4)*                  | real     | Small padding added to constraint violations when evaluating working-set membership. |
+| *sqp_viol_pad(1e-4)*                  | real     | Feasibility tolerance used by the filter. Individual constraint violations smaller than this value are ignored, and a solution whose total constraint violation is smaller than this value is treated as feasible. |
 | *sqp_update_hessian(true)*            | boolean  | Enable Hessian updates each iteration. If false, the identity matrix is used throughout. |
 | *sqp_hessian_update_method(BFGS)*     | text     | Hessian update formula: BFGS (default, with Powell damping), SR1, or STOSAG (ensemble-approximated curvature). |
 | *sqp_powell_damping_factor(0.2)*      | real     | Damping factor used in Powell's modification to the BFGS update to maintain positive definiteness. |
