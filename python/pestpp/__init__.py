@@ -57,9 +57,11 @@ from .pestpp_lib import (  # noqa: E402
     PAR_EN, OBS_EN, NOISE_EN, WEIGHTS_EN,
     STACK_PAR_EN, STACK_OBS_EN, NESTED_PAR_EN, MEMBER_STACK_EN,
     TOOL_IES, TOOL_DA, TOOL_MOU, TOOL_SQP, TOOL_GLM, TOOL_OPT, TOOL_MODEL,
+    ARCHIVE_PAR_EN, ARCHIVE_OBS_EN,
     RM_SERIAL, RM_PANTHER, RM_EXTERNAL,
     PHI_MEAS, PHI_COMPOSITE, PHI_REGUL, PHI_ACTUAL, PHI_NOISE,
     WORKER_COMPLETED, WORKER_FAILED, WORKER_TIMED_OUT,
+    GaussianProcess, gp_local_predict,
 )
 
 from .pestpp_progress import Progress, auto as _progress_auto  # noqa: E402
@@ -74,7 +76,7 @@ __all__ = [
     "Ies", "Da", "Mou", "Sqp", "Glm", "Opt", "Model", "IterationStep", "Candidate", "PestppError", "ExpiredViewError",
     "Progress", "run_ies", "run_da", "run_mou", "run_sqp", "find_library",
     "PHI_MEAS", "PHI_COMPOSITE", "PHI_REGUL", "PHI_ACTUAL", "PHI_NOISE",
-    "find_library", "api_info",
+    "find_library", "api_info", "GaussianProcess", "gp_local_predict",
 ]
 
 
@@ -1303,6 +1305,11 @@ class Candidate:
         from .pestpp_lib import CANDIDATE_EN
         return CANDIDATE_EN + self.index
 
+    @property
+    def _obs_en_id(self) -> int:
+        from pestpp_lib import CANDIDATE_OBS_EN
+        return CANDIDATE_OBS_EN + self.index
+
     def par_df(self, lower: bool = False) -> pd.DataFrame:
         """This candidate's parameters, as a copy."""
         arr, token = self._lib.get_ensemble_view(self._en_id)
@@ -1318,6 +1325,28 @@ class Candidate:
     def par_view(self):
         """Zero-copy view of this candidate, valid only in this block. Writes reach the run."""
         yield from self._tool._view(self._en_id)
+
+    def obs_df(self, lower: bool = False) -> pd.DataFrame:
+        """This candidate's just-run results, as a copy.
+
+        Only populated between :meth:`_Tool.process_runs` and :meth:`_Tool.finish_solve` - the
+        window in which the results are known but the candidate has not been consumed yet. Most
+        tools have no such thing; asking raises the same "no such candidate" error as an
+        out-of-range :attr:`_en_id` would.
+        """
+        arr, token = self._lib.get_ensemble_view(self._obs_en_id)
+        try:
+            out = pd.DataFrame(arr.copy(),
+                               index=self._lib.get_ensemble_row_names(self._obs_en_id),
+                               columns=self._lib.get_ensemble_col_names(self._obs_en_id))
+        finally:
+            self._lib.release_view(token)
+        return _named(_maybe_lower(out, lower), "realization", "obsnme")
+
+    @contextmanager
+    def obs_view(self):
+        """Zero-copy view of this candidate's just-run results, valid only in this block."""
+        yield from self._tool._view(self._obs_en_id)
 
     @property
     def shape(self):
@@ -1927,6 +1956,15 @@ class Mou(_ChanceMixin, _Tool):
     def obs_pop(self, lower: bool = False) -> pd.DataFrame:
         """The observation population. Alias of :meth:`obs_df`."""
         return self.obs_df(lower=lower)
+
+    def archive_dv(self, lower: bool = False) -> pd.DataFrame:
+        """The pareto archive's decision variables, accumulated and re-sorted across every
+        generation - not just the current live population (:meth:`dv_pop`)."""
+        return self._stack_df(ARCHIVE_PAR_EN, lower, "parnme")
+
+    def archive_obs(self, lower: bool = False) -> pd.DataFrame:
+        """The observation-side companion of :meth:`archive_dv`, row-aligned to it."""
+        return self._stack_df(ARCHIVE_OBS_EN, lower, "obsnme")
 
     @property
     def population_size(self) -> int:
